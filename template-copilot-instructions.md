@@ -26,14 +26,14 @@ Do not commit generated/local artifacts unless explicitly required: dependencies
 
 ## Workflow and issues
 
-For tracked work, the full flow is `Issue → Branch → Commit → PR → Review → CI → Merge → Deploy → Close Issue`. A small fix can start in a PR. Deploy and close the issue where applicable.
+Production-impacting work should follow `Issue → Branch → Commit → PR → Review → CI → Merge → Deploy → Close Issue` unless a documented exception applies. A small non-production fix can start in a PR.
 
 Use issues for non-trivial bugs, features, maintenance, debt, research, refactors, docs, CI/CD, infrastructure, dependencies, security, and production follow-up. Include title, problem/outcome, why it matters, context/constraints, and expected behavior/acceptance criteria. Link PRs in a series and close the issue when the work is complete.
 
 - [POLICY] Each non-trivial issue needs one primary type and a priority.
 - Types: `bug` (incorrect behavior), `feature` (new functionality), `chore` (maintenance), `tech-debt` (reduce future engineering risk), `spike` (time-boxed research), `docs`, `security`, `ci`, `infra`.
 - Priorities: `p0` (actively blocks production, security, or major business operations), `p1` (soon), `p2` (normal planned work), `p3` (backlog/nice-to-have). Priority is independent of effort.
-- [GUIDELINE] Add area/scope when useful. Describe security, data, deployment, infrastructure, or production risk in the PR. Add a risk label when it helps with tracking.
+- [GUIDELINE] Add area/scope when useful. Describe security, data, deployment, infrastructure, internal-system, or production risk in the PR. Add a risk label when it helps with tracking.
 
 ## Branches and rebasing
 
@@ -171,7 +171,7 @@ Applies only to repositories that deploy or publish artifacts. Document environm
 
 - [POLICY] Tag meaningful releases; never reuse or invent release tags/build numbers.
 - [GUIDELINE] Do not tag every commit, PR, deleted branch, or test build. Where automated, let CI generate versions/build identifiers.
-- The shared release workflow generates date-based versions, including for hotfixes. Let CI generate CI-controlled build numbers.
+- The shared release workflow generates date-based versions, including for hotfixes. CI-controlled build numbers must be unique and monotonically increasing. Let CI generate them.
 - Where semantic versions are used: patch = compatible fix/hotfix, minor = compatible feature/update, major = breaking change.
 
 ## Hotfixes
