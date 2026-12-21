@@ -13,7 +13,7 @@ Apply to issues, branches, commits, PRs, reviews, merges, CI/CD, releases, hotfi
 
 ## Repository setup
 
-When creating/evaluating production repositories, confirm:
+Use the repository’s README and local instructions for setup and checks. Full validation may require service access, a specific runner, or a device. When creating or evaluating production repositories, confirm:
 
 - `README.md`: purpose, owner team, setup, runtimes, common commands, deployment/readiness notes.
 - `.gitignore`: build output, local config, IDE state, logs, secrets, local artifacts.
@@ -26,23 +26,23 @@ Do not commit generated/local artifacts unless explicitly required: dependencies
 
 ## Workflow and issues
 
-Production-impacting work should follow `Issue → Branch → Commit → PR → Review → CI → Merge → Deploy → Close Issue` unless a documented exception applies. Other work may omit inapplicable steps.
+Production-impacting work should follow `Issue → Branch → Commit → PR → Review → CI → Merge → Deploy → Close Issue` unless a documented exception applies. A small non-production fix can start in a PR.
 
-Use issues for non-trivial bugs, features, maintenance, debt, research, refactors, docs, CI/CD, infrastructure, dependencies, security, and production follow-up. Include title, problem/outcome, why it matters, context/constraints, and expected behavior/acceptance criteria.
+Use issues for non-trivial bugs, features, maintenance, debt, research, refactors, docs, CI/CD, infrastructure, dependencies, security, and production follow-up. Include title, problem/outcome, why it matters, context/constraints, and expected behavior/acceptance criteria. Link PRs in a series and close the issue when the work is complete.
 
 - [POLICY] Each non-trivial issue needs one primary type and a priority.
 - Types: `bug` (incorrect behavior), `feature` (new functionality), `chore` (maintenance), `tech-debt` (reduce future engineering risk), `spike` (time-boxed research), `docs`, `security`, `ci`, `infra`.
 - Priorities: `p0` (actively blocks production, security, or major business operations), `p1` (soon), `p2` (normal planned work), `p3` (backlog/nice-to-have). Priority is independent of effort.
-- [GUIDELINE] Add area/scope when useful; add risk for security, data, deployment, infrastructure, internal-system, or production impact. Avoid labels without filtering/routing/planning/reporting value.
+- [GUIDELINE] Add area/scope when useful. Describe security, data, deployment, infrastructure, internal-system, or production risk in the PR. Add a risk label when it helps with tracking.
 
 ## Branches and rebasing
 
-`main` is production source of truth; `develop` is staging/integration for production-like validation and QA. Other branches should be short-lived.
+In the two-branch flow, `develop` is for integration and staging and `main` is the release source. Some repositories take PRs into their default branch. Working branches should normally be short-lived.
 
-- [POLICY] Never push directly or force-push to `main`, delete `main`, or rebase `main`. Create ordinary working branches from latest `develop`. Do not rebase `develop` to update a working branch.
-- [GUIDELINE] Branch from another working branch only for an intentional, documented dependency. Merge promptly (preferably daily); otherwise rebase regularly onto latest `develop`. If mistakenly based on `main`, create a branch from `develop` and cherry-pick relevant commits.
+- [POLICY] Never push directly or force-push to `main`, delete `main`, or rebase `main`. Base ordinary work on the latest integration branch, or the default branch where there is no separate integration branch. Do not rebase `develop` to update a working branch.
+- [GUIDELINE] Branch from another working branch only for an intentional, documented dependency. Merge promptly (preferably daily); otherwise rebase regularly onto the latest integration or default branch. If standalone work started from the wrong base, create a branch from the correct base and cherry-pick relevant commits.
 
-Name branches `<type>/<issue-id>-<short-description>` (e.g. `feat/MOE-123-catalog-search`). Use issue type `feature` but branch/commit type `feat`.
+A typical format for tracked work is `<type>/<issue-id>-<short-description>` (e.g. `feat/MOE-123-catalog-search`). Follow the repository’s naming convention. Use issue type `feature` but branch/commit type `feat`.
 
 - [POLICY] Use an existing issue ID when available; never invent one.
 - Omit the ID only for genuinely trivial untracked work, e.g. `docs/update-readme`; otherwise ask for it. When asked only to name a branch, return the name only once the ID requirement is resolved.
@@ -50,7 +50,7 @@ Name branches `<type>/<issue-id>-<short-description>` (e.g. `feat/MOE-123-catalo
 
 Allowed branch/commit types: `feat`, `fix`, `chore`, `docs`, `test`, `refactor` (no intended behavior change), `perf`, `ci`, `spike`, `hotfix` (urgent production fix), `build`, `revert`, `release` (large release preparation/staging), `style` (formatting only), `security`.
 
-To update a working branch:
+To update a working branch when `develop` is the intended base:
 
 ```bash
 git fetch origin
@@ -145,24 +145,24 @@ Classify comments as **Blocking** (must fix), **Suggestion** (non-blocking), **Q
 |---|---|---|
 | Low | Small, isolated, minimal production/data risk: docs, UI polish, simple cleanup, tests | Copilot review; required CI when applicable; rollback plan normally unnecessary |
 | Medium | Behavior, maintainability, dependencies, normal application flow: features, fixes, refactors, non-critical CI | Copilot review; required CI; rollback planning recommended, especially for behavior changes |
-| High | Security, production stability/deployment, data integrity, other internal systems: auth, security boundaries, DB migrations, customer/order data, secrets, infrastructure, self-hosted runners, release paths, privileged integrations, breaking APIs/schemas | Copilot review; required CI; at least one human reviewer; rollback plan |
+| High | Security, production stability/deployment, data integrity, other internal systems: auth, security boundaries, DB migrations, customer/order data, secrets, infrastructure, self-hosted runners, release paths, privileged integrations, breaking APIs/schemas | Copilot review; required CI; sign-off in the PR from at least one other human reviewer; rollback plan |
 
-- [POLICY] Treat uncertain risk as High until a reviewer/owner confirms otherwise. High-risk changes cannot merge until review, testing, and rollback requirements are satisfied. AI review never substitutes for required human review or constitutes human approval.
+- [POLICY] Treat uncertain risk as High until a reviewer/owner confirms otherwise. High-risk changes cannot merge until review, testing, and rollback requirements are satisfied. AI review is automated feedback. Record required human sign-off in the PR even where branch rules allow a merge without human approval.
 - [GUIDELINE] Reassess risk against the final diff; do not lower it to reduce review requirements.
 
 ## Merging
 
 - [POLICY] Complete required reviews and CI before merge, applying the final risk level. Work needed after merge requires a new PR.
-- [GUIDELINE] Default to rebase merge for clean, atomic, meaningful commits worth preserving. Squash vague/WIP commits, noisy review fixes, or history clearer as one commit; final squash subject must follow the commit format. Use a normal merge commit only when repository process or an approved exception requires preserving topology.
+- [GUIDELINE] Prefer rebase for clean working-branch history where supported. Squash vague/WIP commits or history clearer as one commit, using the normal commit format. Use the repository’s configured merge method for release PRs.
 
 ## CI/CD
 
 Inspect the repository before generating workflows; use its actual runtimes, package manager, lockfile, commands, branches, and runner labels.
 
-Production, shared-library, infrastructure, and automation repositories should use CI where applicable, scaled to importance/risk. Production CI normally restores locked dependencies, lints, typechecks when applicable, tests, builds, and runs applicable security/dependency checks.
+Production, shared-library, infrastructure, and automation repositories should use CI where applicable, scaled to importance/risk. Use the required checks configured for the repository. CI may run on PRs and merge-queue revisions. Common checks include restoring locked dependencies, linting, type checks, tests, builds, and security or dependency checks.
 
 - [POLICY] Required checks must pass before merge. Never expose production secrets to PR workflows. Use least-privilege workflow permissions.
-- [GUIDELINE] Run CI on PRs by default. Protect build servers with authentication, authorization, and role-based access. Integrate security testing early. Assess workflow/runner/permission/deployment changes as Medium or High according to impact. Separate CI from production deployment.
+- [GUIDELINE] Run CI on PRs by default. Protect build servers with authentication, authorization, and role-based access. Integrate security testing early. Assess workflow/runner/permission/deployment changes as Medium or High according to impact. Separate CI from production deployment. Verify release status from the deploy or upload result for the target environment.
 - Schedule resource-intensive E2E/integration, security, performance, or dependency validation checks (commonly daily/weekly) when they should not block normal development.
 
 ## Deployment and releases
@@ -171,12 +171,12 @@ Applies only to repositories that deploy or publish artifacts. Document environm
 
 - [POLICY] Tag meaningful releases; never reuse or invent release tags/build numbers.
 - [GUIDELINE] Do not tag every commit, PR, deleted branch, or test build. Where automated, let CI generate versions/build identifiers.
-- CI-controlled build numbers must be unique and monotonically increasing; do not generate them manually.
-- Semantic versions: patch = compatible fix/hotfix; minor = compatible feature/update; major = breaking change.
+- The shared release workflow generates date-based versions, including for hotfixes. CI-controlled build numbers must be unique and monotonically increasing. Let CI generate them.
+- Where semantic versions are used: patch = compatible fix/hotfix, minor = compatible feature/update, major = breaking change.
 
 ## Hotfixes
 
-For urgent production fixes: create a `hotfix/` branch, make the smallest safe correction, run required CI/QA, obtain risk-appropriate review, deploy through the approved process, tag the patch release when applicable, and create cleanup/test/docs/root-cause follow-up issues.
+For an urgent production fix, make the smallest safe correction on a working branch. Run relevant CI and QA, obtain risk-appropriate review, and follow the repository’s production release process. Tag the release where applicable and track any follow-up work.
 
 - [POLICY] High-risk hotfixes require human review unless an approved emergency exception applies.
 - [GUIDELINE] Restore stability first; keep emergency changes narrow and complete follow-up improvements.
